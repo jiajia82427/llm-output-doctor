@@ -48,6 +48,16 @@ cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json 
 llm-output-doctor repair output.txt --schema schema.json --level semantic
 ```
 
+## 跨厂商 Schema 兼容性
+
+同一份合法 JSON Schema 在各厂商行为不同：OpenAI strict 拒绝可选字段，Anthropic 拒绝数值界但静默不执行 `minLength`，Gemini 直接忽略不支持的关键词。`compat` 按厂商报告哪些会被拒绝、哪些会被接受但不执行：
+
+```bash
+llm-output-doctor compat schema.json   # openai-strict, anthropic-strict, gemini, mcp
+```
+
+规则均按厂商官方文档核实，来源与核实日期见 [docs/providers.md](docs/providers.md)。
+
 ## 安全承诺
 
 - 不调用模型、不上传、无遥测、无 API Key、无网络请求

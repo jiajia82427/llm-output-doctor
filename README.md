@@ -48,6 +48,16 @@ Every repair is recorded with its rule id and path. Missing required values are 
 llm-output-doctor repair output.txt --schema schema.json --level semantic
 ```
 
+## Cross-provider schema compatibility
+
+The same valid JSON Schema behaves differently per provider: OpenAI strict rejects optional properties, Anthropic rejects numeric bounds but silently does not enforce `minLength`, Gemini ignores unsupported keywords entirely. `compat` reports, per provider, what will be rejected and what will be accepted but not enforced:
+
+```bash
+llm-output-doctor compat schema.json   # openai-strict, anthropic-strict, gemini, mcp
+```
+
+Rules are verified against official provider documentation; see [docs/providers.md](docs/providers.md) for sources and the verification date.
+
 ## Safety promises
 
 - No model calls, no uploads, no telemetry, no API key, no network requests

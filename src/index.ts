@@ -18,3 +18,4 @@ export type {
 export { CfworkerValidator } from "./validator/cfworker.js";
 export type { ValidatorEngine } from "./validator/types.js";
 export { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
+export { checkCompat, checkCompatAll, PROVIDER_PROFILES, type CompatReport, type ProviderProfile } from "./compat/check.js";

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
 import { diagnoseCases } from "./core/diagnose.js";
+import { checkCompatAll, PROVIDER_PROFILES, type ProviderProfile } from "./compat/check.js";
 import type { DoctorCase } from "./core/types.js";
 import { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
 
@@ -17,6 +18,8 @@ Usage:
                           [--input-field output]
   llm-output-doctor repair <input.txt|input.jsonl|-> [--schema schema.json]
                           [--level syntax|semantic] [--input-field output]
+  llm-output-doctor compat <schema.json> [--provider openai-strict|anthropic-strict|gemini|mcp|all]
+                          [--format text|json]
 
   check   Diagnose only; never modifies anything.
   repair  Print repaired JSON to stdout (report summary to stderr).
@@ -32,6 +35,7 @@ Options:
   --schema <path>       JSON Schema file (2020-12 primary; draft-07 supported)
   --format <format>     text (default), json, markdown, or github
   --level <level>       Repair level for the repair command (default syntax)
+  --provider <name>     Provider profile for compat (default all)
   --input-field <name>  For JSONL input, read model output from this field
   -h, --help            Show this help
   --version             Show version
@@ -44,7 +48,8 @@ Exit codes:
 `;
 
 interface CliOptions {
-  command: "check" | "repair";
+  command: "check" | "repair" | "compat";
+  provider: ProviderProfile | "all";
   input: string;
   level: "syntax" | "semantic";
   schemaPath?: string;
@@ -56,10 +61,10 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
   if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) return "help";
   if (argv.includes("--version")) return "version";
   const [command, input, ...rest] = argv;
-  if ((command !== "check" && command !== "repair") || !input) {
+  if ((command !== "check" && command !== "repair" && command !== "compat") || !input) {
     throw new Error(`Unknown command. Run with --help for usage.`);
   }
-  const options: CliOptions = { command, input, format: "text", level: "syntax" };
+  const options: CliOptions = { command, input, format: "text", level: "syntax", provider: "all" };
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i] as string;
     const value = rest[i + 1];
@@ -77,6 +82,12 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
         throw new Error(`Unknown level ${JSON.stringify(value)}. Expected syntax or semantic.`);
       }
       options.level = value;
+      i++;
+    } else if (flag === "--provider" && value) {
+      if (value !== "all" && !(PROVIDER_PROFILES as string[]).includes(value)) {
+        throw new Error(`Unknown provider ${JSON.stringify(value)}. Expected ${PROVIDER_PROFILES.join(", ")}, or all.`);
+      }
+      options.provider = value as CliOptions["provider"];
       i++;
     } else if (flag === "--input-field" && value) {
       options.inputField = value;
@@ -168,6 +179,30 @@ async function main(): Promise<number> {
   } catch (error) {
     process.stderr.write(`I/O error: ${error instanceof Error ? error.message : String(error)}\n`);
     return 4;
+  }
+
+  if (options.command === "compat") {
+    let compatSchema: unknown;
+    try {
+      compatSchema = JSON.parse(inputText) as unknown;
+    } catch (error) {
+      process.stderr.write(`Schema is not valid JSON: ${error instanceof Error ? error.message : String(error)}\n`);
+      return 2;
+    }
+    const profiles = options.provider === "all" ? PROVIDER_PROFILES : [options.provider];
+    const reports = checkCompatAll(compatSchema, profiles);
+    if (options.format === "json") {
+      process.stdout.write(`${JSON.stringify(reports, null, 2)}\n`);
+    } else {
+      for (const report of reports) {
+        process.stdout.write(`${report.profile}: ${report.status}\n`);
+        for (const d of report.diagnostics) {
+          process.stdout.write(`  ${d.severity === "error" ? "ERROR" : "WARN"} ${d.code}${d.path ? ` at ${d.path}` : ""}: ${d.message}\n`);
+          if (d.hint) process.stdout.write(`    hint: ${d.hint}\n`);
+        }
+      }
+    }
+    return reports.some((r) => r.status === "incompatible") ? 1 : 0;
   }
 
   const cases = casesFromInput(inputText, options.input, options.inputField).map((item) => ({
