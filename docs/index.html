@@ -39,6 +39,16 @@
   pre.repaired { background: var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; overflow:auto; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
   .cli { margin-top: 24px; color: var(--muted); font-size: 14px; }
   .cli code { background: var(--panel); border:1px solid var(--border); border-radius: 6px; padding: 3px 8px; color: var(--text); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .tabs { display:flex; gap:8px; margin-bottom:20px; }
+  .tabs button { background: var(--panel); color: var(--muted); border:1px solid var(--border); border-radius:8px; padding:8px 16px; font:600 14.5px inherit; cursor:pointer; }
+  .tabs button.active { color: var(--text); border-color: var(--green); }
+  .provider { padding: 10px 0; border-top: 1px solid var(--border); }
+  .provider:first-of-type { border-top: none; }
+  .provider h3 { margin: 0 0 6px; display:flex; gap:10px; align-items:center; }
+  .badge { font-size:12px; font-weight:700; padding:1px 10px; border-radius:999px; }
+  .badge.compatible { background: rgba(63,185,80,.15); color: var(--green); border:1px solid var(--green); }
+  .badge.compatible-with-warnings { background: rgba(210,153,34,.12); color: var(--yellow); border:1px solid var(--yellow); }
+  .badge.incompatible { background: rgba(248,81,73,.12); color: var(--red); border:1px solid var(--red); }
   footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
   a { color: var(--green); }
 </style>
@@ -49,6 +59,12 @@
   <p class="tagline">Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema.</p>
   <p class="privacy">Runs entirely in your browser. Nothing you paste is uploaded, stored, or sent anywhere.</p>
 
+  <div class="tabs" role="tablist">
+    <button id="tab-diagnose" class="active" role="tab">Diagnose output</button>
+    <button id="tab-compat" role="tab">Schema compat</button>
+  </div>
+
+  <section id="panel-diagnose">
   <div class="controls">
     <div>
       <label for="case-select">Failure case</label>
@@ -88,6 +104,19 @@
   <div id="result" aria-live="polite"></div>
 
   <p class="cli">Same check in CI: <code id="cli-command">llm-output-doctor check output.txt --schema schema.json</code></p>
+  </section>
+
+  <section id="panel-compat" hidden>
+    <p id="compat-description" style="color:var(--muted);font-size:14px;margin:0 0 16px">
+      The same JSON Schema behaves differently on each provider: some keywords are rejected,
+      some accepted but not enforced, some silently ignored. Paste a schema to check it against
+      OpenAI strict, Anthropic strict, Gemini, and MCP — rules verified against official docs.
+    </p>
+    <label for="compat-schema">JSON Schema</label>
+    <textarea id="compat-schema" spellcheck="false"></textarea>
+    <div id="compat-result" aria-live="polite" style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:16px"></div>
+    <p class="cli">Same check in CI: <code>llm-output-doctor compat schema.json</code></p>
+  </section>
 
   <footer>
     <a href="https://github.com/jiajia82427/llm-output-doctor">GitHub repository</a> ·

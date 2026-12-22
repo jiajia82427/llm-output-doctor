@@ -1,4 +1,4 @@
-import { diagnoseCase, type CompletionState } from "../src/index.js";
+import { diagnoseCase, checkCompatAll, type CompletionState } from "../src/index.js";
 import corpus from "../examples/cases.json" with { type: "json" };
 
 interface DemoCase {
@@ -93,3 +93,57 @@ if (initial) {
   caseSelect.value = initial.id;
   loadCase(initial);
 }
+
+// --- Schema compat tab ---
+const tabDiagnose = $<HTMLButtonElement>("tab-diagnose");
+const tabCompat = $<HTMLButtonElement>("tab-compat");
+const panelDiagnose = $<HTMLElement>("panel-diagnose");
+const panelCompat = $<HTMLElement>("panel-compat");
+const compatSchema = $<HTMLTextAreaElement>("compat-schema");
+const compatResult = $<HTMLDivElement>("compat-result");
+
+compatSchema.value = JSON.stringify({
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "age"],
+  properties: {
+    name: { type: "string", minLength: 1 },
+    age: { type: "integer", minimum: 0 },
+    nickname: { type: ["string", "null"] },
+  },
+}, null, 2);
+
+function runCompat(): void {
+  let schema: unknown;
+  try {
+    schema = JSON.parse(compatSchema.value) as unknown;
+  } catch (error) {
+    compatResult.innerHTML = `<div class="status fail">Schema is not valid JSON</div>
+      <p class="diag"><code>${escapeHtml(error instanceof Error ? error.message : "parse error")}</code></p>`;
+    return;
+  }
+  compatResult.innerHTML = checkCompatAll(schema).map((report) => {
+    const diags = report.diagnostics.length === 0
+      ? `<p class="diag ok">No issues found.</p>`
+      : report.diagnostics.map((d) => `
+          <div class="diag ${d.severity}">
+            <code>${escapeHtml(d.code)}</code>
+            ${d.path ? `<span class="path">at ${escapeHtml(d.path)}</span>` : ""}
+            <span>${escapeHtml(d.message)}</span>
+            ${d.hint ? `<div class="hint">${escapeHtml(d.hint)}</div>` : ""}
+          </div>`).join("");
+    return `<div class="provider"><h3>${escapeHtml(report.providerLabel)}
+      <span class="badge ${report.status}">${report.status}</span></h3>${diags}</div>`;
+  }).join("");
+}
+
+function showTab(which: "diagnose" | "compat"): void {
+  panelDiagnose.hidden = which !== "diagnose";
+  panelCompat.hidden = which !== "compat";
+  tabDiagnose.classList.toggle("active", which === "diagnose");
+  tabCompat.classList.toggle("active", which === "compat");
+  if (which === "compat") runCompat();
+}
+tabDiagnose.addEventListener("click", () => showTab("diagnose"));
+tabCompat.addEventListener("click", () => showTab("compat"));
+compatSchema.addEventListener("input", runCompat);
