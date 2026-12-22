@@ -35,6 +35,19 @@ Try the [browser demo](https://jiajia82427.github.io/llm-output-doctor/) — it 
 - Text, JSON, Markdown, and GitHub Actions annotation reports
 - Stable exit codes: `0` pass, `1` validation failed, `2` usage/schema error, `4` I/O error
 
+## Repair levels
+
+`check` never modifies anything. `repair` is explicit and tiered:
+
+- `--level syntax`: deterministic text fixes only — trailing commas, comments, single-quoted strings, unquoted keys, Python literals (`True`/`False`/`None`), `NaN`/`Infinity` → `null`.
+- `--level semantic`: syntax plus schema-grounded changes — stringified number/boolean coercion, unique enum case fix, dropping fields the schema forbids, removing null from optional properties, unwrapping double-encoded JSON.
+
+Every repair is recorded with its rule id and path. Missing required values are never invented, ambiguous enum matches are left alone, and truncated output is never auto-closed. `repair` exits 0 only when the repaired value passes validation.
+
+```bash
+llm-output-doctor repair output.txt --schema schema.json --level semantic
+```
+
 ## Safety promises
 
 - No model calls, no uploads, no telemetry, no API key, no network requests

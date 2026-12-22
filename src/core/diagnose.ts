@@ -1,8 +1,10 @@
 import { extractJson } from "./extract.js";
 import { parseJson } from "./parse.js";
+import { repairSemantic, repairSyntax } from "./repair.js";
 import {
   DEFAULT_LIMITS,
   type CaseReport,
+  type CaseStatus,
   type DiagnoseOptions,
   type DoctorCase,
   type DoctorReport,
@@ -23,6 +25,7 @@ export function diagnoseCase(
   const repairs: CaseReport["repairs"] = [];
   let value: unknown = input.payloadValue;
   let hasValue = value !== undefined;
+  let syntaxRepaired = false;
 
   if (input.completionState === "truncated") {
     diagnostics.push({
@@ -60,12 +63,23 @@ export function diagnoseCase(
         if (parsed.value !== undefined) {
           value = parsed.value;
           hasValue = true;
+        } else if (options.repair === "syntax" || options.repair === "semantic") {
+          const fixed = repairSyntax(extraction.text);
+          if (fixed.repairs.length > 0) {
+            const reparsed = parseJson(fixed.text, maxDepth);
+            if (reparsed.value !== undefined) {
+              repairs.push(...fixed.repairs);
+              value = reparsed.value;
+              hasValue = true;
+              syntaxRepaired = true;
+            }
+          }
         }
       }
     }
   }
 
-  if (hasValue && input.schema !== undefined) {
+  if (hasValue && input.schema !== undefined && !syntaxRepaired) {
     diagnostics.push(...validator.validate(input.schema, value));
   } else if (hasValue && input.schema === undefined) {
     diagnostics.push({
@@ -74,6 +88,23 @@ export function diagnoseCase(
       message: "No schema was provided; only extraction and syntax were checked.",
       repairSafety: "none",
     });
+  }
+
+  let repairedValue: unknown;
+  let repairedDiagnostics: CaseReport["diagnostics"] | undefined;
+  if ((options.repair === "syntax" || options.repair === "semantic") && hasValue) {
+    repairedValue = options.repair === "semantic" && input.schema !== undefined
+      ? repairSemantic(value, input.schema, "", repairs)
+      : value;
+    repairedDiagnostics = input.schema !== undefined
+      ? validator.validate(input.schema, repairedValue)
+      : [];
+    if (input.completionState === "truncated" || input.completionState === "refusal") {
+      repairedDiagnostics = [...diagnostics.filter((d) => d.code.startsWith("LLM_OUTPUT_")), ...repairedDiagnostics];
+    }
+  } else if (syntaxRepaired) {
+    // Unreachable in practice; syntax repair implies a repair level.
+    repairedValue = value;
   }
 
   const bounded = diagnostics.slice(0, maxDiagnostics);
@@ -88,6 +119,13 @@ export function diagnoseCase(
     diagnostics: bounded,
     repairs,
     ...(hasValue ? { value } : {}),
+    ...(repairedDiagnostics !== undefined
+      ? {
+          repairedValue,
+          repairedDiagnostics: repairedDiagnostics.slice(0, maxDiagnostics),
+          repairedStatus: (repairedDiagnostics.some((d) => d.severity === "error") ? "fail" : "pass") as CaseStatus,
+        }
+      : {}),
   };
   return report;
 }

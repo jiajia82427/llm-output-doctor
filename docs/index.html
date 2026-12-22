@@ -36,6 +36,7 @@
   .path { color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
   .hint { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
   h3 { margin: 18px 0 4px; font-size: 15px; }
+  pre.repaired { background: var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; overflow:auto; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
   .cli { margin-top: 24px; color: var(--muted); font-size: 14px; }
   .cli code { background: var(--panel); border:1px solid var(--border); border-radius: 6px; padding: 3px 8px; color: var(--text); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
   footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
@@ -52,6 +53,14 @@
     <div>
       <label for="case-select">Failure case</label>
       <select id="case-select"></select>
+    </div>
+    <div>
+      <label for="repair">Repair level</label>
+      <select id="repair">
+        <option value="none">none (diagnose only)</option>
+        <option value="syntax">syntax (deterministic text fixes)</option>
+        <option value="semantic" selected>semantic (schema-grounded)</option>
+      </select>
     </div>
     <div>
       <label for="completion">Provider completion state</label>

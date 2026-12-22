@@ -6,6 +6,8 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Tiered repair: `repair` CLI command and `repair` diagnose option with `syntax` (deterministic text fixes) and `semantic` (schema-grounded) levels; every repair recorded, invented content never produced. Demo gained a repair-level selector.
+
 - Browser demo (docs/index.html) sharing the same core and failure-case corpus; runs entirely client-side.
 
 - Failure-case corpus in examples/cases.json (18 cases) verified by tests/corpus.test.mjs; doubles as the browser demo corpus.

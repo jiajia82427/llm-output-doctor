@@ -35,6 +35,19 @@ cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json 
 - 终端、JSON、Markdown、GitHub Actions annotation 四种报告
 - 稳定退出码：`0` 通过，`1` 校验失败，`2` 用法/Schema 错误，`4` I/O 错误
 
+## 修复分级
+
+`check` 永远不修改任何东西。`repair` 必须显式调用，且分级：
+
+- `--level syntax`：只做确定性文本修复——尾随逗号、注释、单引号字符串、无引号键、Python 字面量（`True`/`False`/`None`）、`NaN`/`Infinity` → `null`。
+- `--level semantic`：语法修复加上 Schema 有据可依的语义修复——字符串化数字/布尔强制转换、唯一匹配的枚举大小写修正、删除 Schema 禁止的字段、移除可选字段的 null、解包双重编码 JSON。
+
+每条修复都记录规则 id 和路径。缺失的必填值永不编造，枚举匹配不唯一时不猜，截断输出永不自动闭合。只有修复结果校验通过时 `repair` 才返回退出码 0。
+
+```bash
+llm-output-doctor repair output.txt --schema schema.json --level semantic
+```
+
 ## 安全承诺
 
 - 不调用模型、不上传、无遥测、无 API Key、无网络请求

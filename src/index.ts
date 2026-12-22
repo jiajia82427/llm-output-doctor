@@ -1,6 +1,7 @@
 export { extractJson, type ExtractionResult } from "./core/extract.js";
 export { parseJson, type ParseResult } from "./core/parse.js";
 export { buildReport, diagnoseCase, diagnoseCases } from "./core/diagnose.js";
+export { repairSemantic, repairSyntax, type RepairLevel } from "./core/repair.js";
 export type {
   CaseReport,
   CaseStatus,

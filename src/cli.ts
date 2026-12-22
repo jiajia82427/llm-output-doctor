@@ -15,10 +15,23 @@ Usage:
   llm-output-doctor check <input.txt|input.jsonl|-> [--schema schema.json]
                           [--format text|json|markdown|github]
                           [--input-field output]
+  llm-output-doctor repair <input.txt|input.jsonl|-> [--schema schema.json]
+                          [--level syntax|semantic] [--input-field output]
+
+  check   Diagnose only; never modifies anything.
+  repair  Print repaired JSON to stdout (report summary to stderr).
+          syntax   = deterministic text fixes (trailing commas, single
+                     quotes, unquoted keys, comments, Python literals).
+          semantic = syntax + schema-grounded changes (stringified
+                     numbers, enum case, dropping forbidden fields,
+                     removing null optionals, unwrapping double-encoded
+                     JSON). Missing required values are never invented,
+          and truncated output is never auto-closed.
 
 Options:
   --schema <path>       JSON Schema file (2020-12 primary; draft-07 supported)
   --format <format>     text (default), json, markdown, or github
+  --level <level>       Repair level for the repair command (default syntax)
   --input-field <name>  For JSONL input, read model output from this field
   -h, --help            Show this help
   --version             Show version
@@ -31,7 +44,9 @@ Exit codes:
 `;
 
 interface CliOptions {
+  command: "check" | "repair";
   input: string;
+  level: "syntax" | "semantic";
   schemaPath?: string;
   format: "text" | "json" | "markdown" | "github";
   inputField?: string;
@@ -41,10 +56,10 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
   if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) return "help";
   if (argv.includes("--version")) return "version";
   const [command, input, ...rest] = argv;
-  if (command !== "check" || !input) {
+  if ((command !== "check" && command !== "repair") || !input) {
     throw new Error(`Unknown command. Run with --help for usage.`);
   }
-  const options: CliOptions = { input, format: "text" };
+  const options: CliOptions = { command, input, format: "text", level: "syntax" };
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i] as string;
     const value = rest[i + 1];
@@ -56,6 +71,12 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
         throw new Error(`Unknown format ${JSON.stringify(value)}. Expected text, json, markdown, or github.`);
       }
       options.format = value as CliOptions["format"];
+      i++;
+    } else if (flag === "--level" && value) {
+      if (value !== "syntax" && value !== "semantic") {
+        throw new Error(`Unknown level ${JSON.stringify(value)}. Expected syntax or semantic.`);
+      }
+      options.level = value;
       i++;
     } else if (flag === "--input-field" && value) {
       options.inputField = value;
@@ -153,12 +174,32 @@ async function main(): Promise<number> {
     ...item,
     ...(schema !== undefined ? { schema } : {}),
   }));
-  const report = diagnoseCases(cases);
+  const report = diagnoseCases(cases, options.command === "repair" ? { repair: options.level } : {});
+
+  if (options.command === "repair") {
+    let allRepaired = true;
+    for (const item of report.cases) {
+      if (item.repairedStatus === "pass" && item.repairedValue !== undefined) {
+        process.stdout.write(`${JSON.stringify(item.repairedValue)}\n`);
+      } else {
+        allRepaired = false;
+        process.stderr.write(
+          `${item.id ?? "case"}: could not repair to a passing value ` +
+          `(original ${item.status}, repaired ${item.repairedStatus ?? "n/a"}); ` +
+          `run check for diagnostics.\n`,
+        );
+      }
+      for (const repair of item.repairs) {
+        process.stderr.write(`  ${repair.ruleId}${repair.path ? ` at ${repair.path}` : ""}: ${repair.rationale}\n`);
+      }
+    }
+    return allRepaired ? 0 : 1;
+  }
 
   // JSON reports omit parsed values by default so reports are safe to share.
   const shareable = {
     ...report,
-    cases: report.cases.map(({ value: _value, ...rest }) => rest),
+    cases: report.cases.map(({ value: _value, repairedValue: _repaired, ...rest }) => rest),
   };
   switch (options.format) {
     case "json":

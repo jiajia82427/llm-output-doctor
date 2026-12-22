@@ -18,6 +18,7 @@ const caseDescription = $<HTMLParagraphElement>("case-description");
 const payloadInput = $<HTMLTextAreaElement>("payload");
 const schemaInput = $<HTMLTextAreaElement>("schema");
 const completionSelect = $<HTMLSelectElement>("completion");
+const repairSelect = $<HTMLSelectElement>("repair");
 const result = $<HTMLDivElement>("result");
 const cliCommand = $<HTMLElement>("cli-command");
 
@@ -56,7 +57,7 @@ function run(): void {
     schema,
     completionState: completionSelect.value as CompletionState,
     provenance: { source: "browser-demo" },
-  });
+  }, { repair: repairSelect.value as "none" | "syntax" | "semantic" });
 
   const statusLabel = { pass: "PASS", fail: "FAIL", inconclusive: "INCONCLUSIVE" }[report.status];
   const items = report.diagnostics.length === 0
@@ -72,7 +73,10 @@ function run(): void {
     <h3>Repairs applied</h3>
     ${report.repairs.map((r) => `<div class="diag info"><code>${escapeHtml(r.ruleId)}</code> <span>${escapeHtml(r.rationale)}</span></div>`).join("")}`;
 
-  result.innerHTML = `<div class="status ${report.status}">${statusLabel}</div>${items}${repairs}`;
+  const repaired = report.repairedStatus === undefined ? "" : `
+    <h3>Repaired value (${report.repairedStatus.toUpperCase()})</h3>
+    <pre class="repaired">${escapeHtml(JSON.stringify(report.repairedValue, null, 2))}</pre>`;
+  result.innerHTML = `<div class="status ${report.status}">${statusLabel}</div>${items}${repairs}${repaired}`;
   cliCommand.textContent = "llm-output-doctor check output.txt --schema schema.json";
 }
 
@@ -80,7 +84,7 @@ caseSelect.addEventListener("change", () => {
   const item = cases.find((c) => c.id === caseSelect.value);
   if (item) loadCase(item);
 });
-for (const el of [payloadInput, schemaInput, completionSelect]) {
+for (const el of [payloadInput, schemaInput, completionSelect, repairSelect]) {
   el.addEventListener("input", run);
 }
 

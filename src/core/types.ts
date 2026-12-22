@@ -76,6 +76,12 @@ export interface CaseReport {
   repairs: RepairRecord[];
   /** Present only when a value was extracted and parsed. Never echo raw secrets by default in renderers. */
   value?: unknown;
+  /** Present when repair was requested and produced a value. */
+  repairedValue?: unknown;
+  /** Validation status of repairedValue; status above always describes the original output. */
+  repairedStatus?: CaseStatus;
+  /** Diagnostics of the repaired value, when repair was requested. */
+  repairedDiagnostics?: Diagnostic[];
 }
 
 export interface DoctorReport {
@@ -98,6 +104,12 @@ export interface DiagnoseOptions {
   maxDepth?: number;
   /** Maximum diagnostics per case. Default 200. */
   maxDiagnostics?: number;
+  /**
+   * Repair level: "none" (default, diagnose only), "syntax" (L1
+   * deterministic text fixes), or "semantic" (L1 + L2 schema-grounded
+   * value changes). Invented content is never produced at any level.
+   */
+  repair?: "none" | "syntax" | "semantic";
 }
 
 export const DEFAULT_LIMITS = {
