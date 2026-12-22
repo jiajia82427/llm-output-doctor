@@ -11,6 +11,7 @@
     "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   },
   "engines": {
@@ -49,7 +50,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/diagnose.test.mjs tests/validator.test.mjs tests/differential.test.mjs tests/corpus.test.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:demo": "esbuild demo/main.ts --bundle --minify --format=iife --target=es2022 --outfile=docs/demo.js"
   },
   "type": "module",
   "types": "./dist/index.d.ts",

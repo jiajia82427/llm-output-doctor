@@ -22,7 +22,7 @@ node dist/cli.js check examples/logs.jsonl --schema examples/schema.json --input
 cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json --format json
 ```
 
-18 个真实形态的失败案例见 [examples/cases.json](examples/cases.json)（代码围栏、截断、拒绝、幻觉字段、双重编码的工具参数等），每个都在 CI 中验证。
+可以先试 [浏览器演示](https://jiajia82427.github.io/llm-output-doctor/)，纯本地计算、不上传输入。18 个真实形态的失败案例见 [examples/cases.json](examples/cases.json)（代码围栏、截断、拒绝、幻觉字段、双重编码的工具参数等），每个都在 CI 中验证。
 
 ## 当前能检查什么
 
