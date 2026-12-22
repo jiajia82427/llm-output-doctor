@@ -8,10 +8,10 @@
   },
   "description": "Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema — locally, in CI, and without an API key.",
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "typescript": "^5.9.0"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
