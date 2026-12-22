@@ -1,0 +1,63 @@
+# llm-output-doctor
+
+[English](README.md)
+
+在本地和 CI 里诊断、安全修复并校验大模型的结构化 JSON 输出，不调用模型、不上传数据、不需要 API Key。
+
+> 状态：早期开发（v0.1 骨架），尚未发布到 npm。完整设计与路线见 [docs/design.md](docs/design.md)。
+
+`llm-output-doctor` 不是又一个 JSON 校验器，也不是生成时重试框架。它是一个本地优先的离线诊断工具：检查你已经有的模型输出和日志，说明为什么不可用、失败属于哪一层、哪些问题能安全修复、哪些必须改 Prompt/Schema 或重新请求模型，并给出可机读、可审计的报告。
+
+如果你在做全新的单厂商在线应用，厂商原生 structured outputs 加 Zod/Pydantic 校验大概就够了。这个工具适合已有日志、多厂商或本地模型、CI 把关，以及不想上传的数据。
+
+## 本地试用
+
+```bash
+npm install
+npm run build
+node dist/cli.js check examples/valid.txt --schema examples/schema.json
+node dist/cli.js check examples/fenced.txt --schema examples/schema.json
+node dist/cli.js check examples/broken.txt --schema examples/schema.json
+node dist/cli.js check examples/logs.jsonl --schema examples/schema.json --input-field output
+cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json --format json
+```
+
+## 当前能检查什么
+
+- 原始 JSON、Markdown 代码围栏中的 JSON、散文中唯一的 JSON 值
+- 多个 JSON 候选的歧义（报告，不猜测）
+- 带行列位置的语法错误、重复 key、尾随逗号
+- 明确范围的 JSON Schema 子集：type、required、properties、additionalProperties、enum/const、数值与长度边界、items/prefixItems、anyOf/oneOf/allOf、本地 `$ref`
+- 不支持的 Schema 关键字会明确报错，不会静默忽略
+- JSONL 批量检查：单条坏记录不中断整批，识别 finish/stop reason，聚合失败代码
+- 终端、JSON、Markdown、GitHub Actions annotation 四种报告
+- 稳定退出码：`0` 通过，`1` 校验失败，`2` 用法/Schema 错误，`4` I/O 错误
+
+## 安全承诺
+
+- 不调用模型、不上传、无遥测、无 API Key、无网络请求
+- 永不修改输入文件；修复只报告，不静默改写你的数据
+- 永不抓取外部 `$ref`
+- JSON 报告默认不含解析后的原始值，更适合分享
+- 对输入大小、嵌套深度和诊断数量设资源上限
+
+## 路线
+
+- v0.1：核心诊断、CLI、JSONL 批量、CI 报告、浏览器演示
+- v0.2：provider profiles（OpenAI strict、Anthropic strict、Gemini、MCP）、Schema 兼容性检查/转换、工具调用模式、修复 Prompt、基线漂移对比
+- 后续：OpenAPI 与 OpenTelemetry 适配、流式 partial JSON 诊断、声明式业务规则
+
+## 开发
+
+```bash
+npm install
+npm test
+```
+
+## 参与贡献
+
+最有价值的贡献是脱敏的失败样本：去掉 secret 的原始模型输出、相关 Schema、期望诊断，以及修复是否安全。见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 许可证
+
+MIT

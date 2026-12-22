@@ -1,0 +1,3 @@
+{"model": "example-model", "finish_reason": "stop", "output": "{\"name\":\"Ada\",\"age\":36,\"role\":\"admin\"}"}
+{"model": "example-model", "finish_reason": "length", "output": "{\"name\":\"Ada\",\"age\":36,\"role\":\"admi"}
+{"model": "example-model", "finish_reason": "stop", "output": "Sorry, I cannot provide that."}

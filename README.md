@@ -1,0 +1,65 @@
+# llm-output-doctor
+
+[简体中文](README.zh-CN.md)
+
+Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema — locally, in CI, and without an API key.
+
+> Status: early development (v0.1 skeleton). Not yet published to npm. The design and roadmap live in [docs/design.md](docs/design.md).
+
+`llm-output-doctor` is not another JSON validator and not a generation-time retry framework. It is a local-first diagnostic tool for outputs you already have: it explains why an output is unusable, which layer failed, what can be safely repaired, and what must be fixed in the prompt/schema or re-asked — with machine-readable, auditable reports.
+
+If you are building a brand-new single-provider online app, native structured outputs plus Zod/Pydantic validation is probably enough. This tool is for existing logs, multiple providers or local models, CI gates, and data you do not want to upload.
+
+## Try it locally
+
+```bash
+npm install
+npm run build
+node dist/cli.js check examples/valid.txt --schema examples/schema.json
+node dist/cli.js check examples/fenced.txt --schema examples/schema.json
+node dist/cli.js check examples/broken.txt --schema examples/schema.json
+node dist/cli.js check examples/logs.jsonl --schema examples/schema.json --input-field output
+cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json --format json
+```
+
+## What it checks today
+
+- Raw JSON, Markdown-fenced JSON, and a single JSON value embedded in prose
+- Ambiguous multiple JSON candidates (reported, never guessed)
+- Syntax errors with line/column, duplicate keys, trailing commas
+- A deliberately scoped JSON Schema subset: type, required, properties, additionalProperties, enum/const, numeric and length bounds, items/prefixItems, anyOf/oneOf/allOf, local `$ref`
+- Unsupported schema keywords fail closed with a diagnostic instead of being silently ignored
+- JSONL batches with per-record isolation, finish/stop-reason awareness, and failure-code aggregation
+- Text, JSON, Markdown, and GitHub Actions annotation reports
+- Stable exit codes: `0` pass, `1` validation failed, `2` usage/schema error, `4` I/O error
+
+## Safety promises
+
+- No model calls, no uploads, no telemetry, no API key, no network requests
+- Input files are never modified; repairs are reported, not silently applied to your data
+- External `$ref` values are never fetched
+- JSON reports omit parsed values by default so they are safer to share
+- Resource limits on payload size, nesting depth, and diagnostic count
+
+## Roadmap
+
+- v0.1: core diagnosis, CLI, JSONL batches, CI reports, browser demo
+- v0.2: provider profiles (OpenAI strict, Anthropic strict, Gemini, MCP), schema compatibility lint/convert, tool-call mode, repair prompts, baseline drift diff
+- Later: OpenAPI and OpenTelemetry adapters, streaming partial-JSON diagnosis, declarative business rules
+
+See [docs/design.md](docs/design.md) for the full research, architecture, threat model, and acceptance criteria.
+
+## Development
+
+```bash
+npm install
+npm test
+```
+
+## Contributing
+
+The most valuable contribution is a redacted failing sample: raw model output with secrets removed, the schema if relevant, the expected diagnosis, and whether a repair is safe. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT

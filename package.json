@@ -1,0 +1,55 @@
+{
+  "author": "jiajia82427",
+  "bin": {
+    "llm-output-doctor": "./dist/cli.js"
+  },
+  "bugs": {
+    "url": "https://github.com/jiajia82427/llm-output-doctor/issues"
+  },
+  "description": "Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema — locally, in CI, and without an API key.",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "homepage": "https://github.com/jiajia82427/llm-output-doctor#readme",
+  "keywords": [
+    "llm",
+    "structured-output",
+    "json-schema",
+    "json",
+    "cli",
+    "developer-tools",
+    "validation",
+    "ai"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "llm-output-doctor",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jiajia82427/llm-output-doctor.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/diagnose.test.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.1.0"
+}

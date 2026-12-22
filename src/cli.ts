@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+import { readFile } from "node:fs/promises";
+import { diagnoseCases } from "./core/diagnose.js";
+import type { DoctorCase } from "./core/types.js";
+import { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
+
+const VERSION = "0.1.0";
+
+const HELP = `llm-output-doctor ${VERSION}
+
+Diagnose LLM structured JSON outputs against JSON Schema, locally and in CI.
+No model calls, no uploads, no telemetry, no API key.
+
+Usage:
+  llm-output-doctor check <input.txt|input.jsonl|-> [--schema schema.json]
+                          [--format text|json|markdown|github]
+                          [--input-field output]
+
+Options:
+  --schema <path>       JSON Schema file (2020-12 / draft-07 subset in v0.1)
+  --format <format>     text (default), json, markdown, or github
+  --input-field <name>  For JSONL input, read model output from this field
+  -h, --help            Show this help
+  --version             Show version
+
+Exit codes:
+  0  all cases passed
+  1  validation failed
+  2  usage, configuration, or schema error
+  4  I/O error
+`;
+
+interface CliOptions {
+  input: string;
+  schemaPath?: string;
+  format: "text" | "json" | "markdown" | "github";
+  inputField?: string;
+}
+
+function parseArgs(argv: string[]): CliOptions | "help" | "version" {
+  if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) return "help";
+  if (argv.includes("--version")) return "version";
+  const [command, input, ...rest] = argv;
+  if (command !== "check" || !input) {
+    throw new Error(`Unknown command. Run with --help for usage.`);
+  }
+  const options: CliOptions = { input, format: "text" };
+  for (let i = 0; i < rest.length; i++) {
+    const flag = rest[i] as string;
+    const value = rest[i + 1];
+    if (flag === "--schema" && value) {
+      options.schemaPath = value;
+      i++;
+    } else if (flag === "--format" && value) {
+      if (!["text", "json", "markdown", "github"].includes(value)) {
+        throw new Error(`Unknown format ${JSON.stringify(value)}. Expected text, json, markdown, or github.`);
+      }
+      options.format = value as CliOptions["format"];
+      i++;
+    } else if (flag === "--input-field" && value) {
+      options.inputField = value;
+      i++;
+    } else {
+      throw new Error(`Unknown or incomplete option ${JSON.stringify(flag)}. Run with --help for usage.`);
+    }
+  }
+  return options;
+}
+
+async function readInput(path: string): Promise<string> {
+  if (path !== "-") return readFile(path, "utf8");
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function casesFromInput(text: string, inputPath: string, inputField?: string): DoctorCase[] {
+  const looksJsonl = inputPath.endsWith(".jsonl") || inputField !== undefined;
+  if (!looksJsonl) {
+    return [{ payloadText: text, completionState: "unknown", provenance: { source: inputPath } }];
+  }
+  const cases: DoctorCase[] = [];
+  const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  lines.forEach((line, index) => {
+    let record: unknown;
+    try {
+      record = JSON.parse(line) as unknown;
+    } catch {
+      cases.push({
+        id: `line ${index + 1}`,
+        payloadText: line,
+        completionState: "unknown",
+        provenance: { source: inputPath },
+      });
+      return;
+    }
+    const field = inputField ?? "output";
+    const recordObject = typeof record === "object" && record !== null ? (record as Record<string, unknown>) : {};
+    const output = recordObject[field];
+    const finishReason = recordObject["finish_reason"] ?? recordObject["stop_reason"];
+    cases.push({
+      id: `line ${index + 1}`,
+      ...(typeof output === "string"
+        ? { payloadText: output }
+        : output !== undefined
+          ? { payloadValue: output }
+          : { payloadText: line }),
+      completionState:
+        finishReason === "length" || finishReason === "max_tokens"
+          ? "truncated"
+          : finishReason === "refusal"
+            ? "refusal"
+            : "unknown",
+      provenance: {
+        source: inputPath,
+        ...(typeof recordObject["model"] === "string" ? { model: recordObject["model"] } : {}),
+      },
+    });
+  });
+  return cases;
+}
+
+async function main(): Promise<number> {
+  let options: CliOptions | "help" | "version";
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
+  }
+  if (options === "help") {
+    process.stdout.write(HELP);
+    return 0;
+  }
+  if (options === "version") {
+    process.stdout.write(`${VERSION}\n`);
+    return 0;
+  }
+
+  let inputText: string;
+  let schema: unknown;
+  try {
+    inputText = await readInput(options.input);
+    if (options.schemaPath) {
+      schema = JSON.parse(await readFile(options.schemaPath, "utf8")) as unknown;
+    }
+  } catch (error) {
+    process.stderr.write(`I/O error: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 4;
+  }
+
+  const cases = casesFromInput(inputText, options.input, options.inputField).map((item) => ({
+    ...item,
+    ...(schema !== undefined ? { schema } : {}),
+  }));
+  const report = diagnoseCases(cases);
+
+  // JSON reports omit parsed values by default so reports are safe to share.
+  const shareable = {
+    ...report,
+    cases: report.cases.map(({ value: _value, ...rest }) => rest),
+  };
+  switch (options.format) {
+    case "json":
+      process.stdout.write(`${JSON.stringify(shareable, null, 2)}\n`);
+      break;
+    case "markdown":
+      process.stdout.write(renderMarkdown(report));
+      break;
+    case "github":
+      process.stdout.write(renderGithub(report));
+      break;
+    default:
+      process.stdout.write(renderText(report));
+  }
+  return report.summary.failed + report.summary.inconclusive > 0 ? 1 : 0;
+}
+
+main()
+  .then((code) => {
+    process.exitCode = code;
+  })
+  .catch((error: unknown) => {
+    process.stderr.write(`Internal error: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 70;
+  });

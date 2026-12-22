@@ -1,0 +1,5 @@
+Here is the result:
+
+```json
+{"name": "Ada", "age": 36, "role": "admin"}
+```

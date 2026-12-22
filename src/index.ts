@@ -1,0 +1,19 @@
+export { extractJson, type ExtractionResult } from "./core/extract.js";
+export { parseJson, type ParseResult } from "./core/parse.js";
+export { buildReport, diagnoseCase, diagnoseCases } from "./core/diagnose.js";
+export type {
+  CaseReport,
+  CaseStatus,
+  CompletionState,
+  DiagnoseOptions,
+  DoctorCase,
+  DoctorReport,
+  Diagnostic,
+  RepairRecord,
+  RepairSafety,
+  Severity,
+  SourceSpan,
+} from "./core/types.js";
+export { SubsetValidator } from "./validator/subset.js";
+export type { ValidatorEngine } from "./validator/types.js";
+export { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";

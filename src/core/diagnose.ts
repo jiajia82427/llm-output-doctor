@@ -1,0 +1,125 @@
+import { extractJson } from "./extract.js";
+import { parseJson } from "./parse.js";
+import {
+  DEFAULT_LIMITS,
+  type CaseReport,
+  type DiagnoseOptions,
+  type DoctorCase,
+  type DoctorReport,
+} from "./types.js";
+import { SubsetValidator } from "../validator/subset.js";
+import type { ValidatorEngine } from "../validator/types.js";
+
+export function diagnoseCase(
+  input: DoctorCase,
+  options: DiagnoseOptions = {},
+  validator: ValidatorEngine = new SubsetValidator(),
+): CaseReport {
+  const maxPayloadLength = options.maxPayloadLength ?? DEFAULT_LIMITS.maxPayloadLength;
+  const maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
+  const maxDiagnostics = options.maxDiagnostics ?? DEFAULT_LIMITS.maxDiagnostics;
+
+  const diagnostics: CaseReport["diagnostics"] = [];
+  const repairs: CaseReport["repairs"] = [];
+  let value: unknown = input.payloadValue;
+  let hasValue = value !== undefined;
+
+  if (input.completionState === "truncated") {
+    diagnostics.push({
+      code: "LLM_OUTPUT_TRUNCATED",
+      severity: "error",
+      message: "Provider metadata says the output was truncated.",
+      hint: "Raise the output limit or split the task; do not auto-close truncated JSON.",
+      repairSafety: "none",
+    });
+  }
+  if (input.completionState === "refusal") {
+    diagnostics.push({
+      code: "LLM_OUTPUT_REFUSAL",
+      severity: "error",
+      message: "Provider metadata says the model refused.",
+      repairSafety: "none",
+    });
+  }
+
+  if (!hasValue && input.payloadText !== undefined) {
+    if (input.payloadText.length > maxPayloadLength) {
+      diagnostics.push({
+        code: "RESOURCE_LIMIT",
+        severity: "error",
+        message: `Payload exceeds the limit of ${maxPayloadLength} characters.`,
+        repairSafety: "none",
+      });
+    } else {
+      const extraction = extractJson(input.payloadText);
+      diagnostics.push(...extraction.diagnostics);
+      repairs.push(...extraction.repairs);
+      if (extraction.text !== undefined) {
+        const parsed = parseJson(extraction.text, maxDepth);
+        diagnostics.push(...parsed.diagnostics);
+        if (parsed.value !== undefined) {
+          value = parsed.value;
+          hasValue = true;
+        }
+      }
+    }
+  }
+
+  if (hasValue && input.schema !== undefined) {
+    diagnostics.push(...validator.validate(input.schema, value));
+  } else if (hasValue && input.schema === undefined) {
+    diagnostics.push({
+      code: "SCHEMA_NOT_PROVIDED",
+      severity: "info",
+      message: "No schema was provided; only extraction and syntax were checked.",
+      repairSafety: "none",
+    });
+  }
+
+  const bounded = diagnostics.slice(0, maxDiagnostics);
+  const hasError = bounded.some((d) => d.severity === "error");
+  const inconclusive = bounded.some(
+    (d) => d.code === "RESOURCE_LIMIT" || d.code === "SCHEMA_FEATURE_NOT_CHECKED" || d.code === "SCHEMA_UNSUPPORTED_FEATURE",
+  );
+  const report: CaseReport = {
+    ...(input.id !== undefined ? { id: input.id } : {}),
+    status: hasError ? (inconclusive && !hasValue ? "inconclusive" : "fail") : "pass",
+    completionState: input.completionState,
+    diagnostics: bounded,
+    repairs,
+    ...(hasValue ? { value } : {}),
+  };
+  return report;
+}
+
+export function buildReport(cases: CaseReport[]): DoctorReport {
+  const byCode: Record<string, number> = {};
+  for (const item of cases) {
+    for (const diagnostic of item.diagnostics) {
+      byCode[diagnostic.code] = (byCode[diagnostic.code] ?? 0) + 1;
+    }
+  }
+  const sortedByCode = Object.fromEntries(
+    Object.entries(byCode).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+  return {
+    reportVersion: 1,
+    tool: "llm-output-doctor",
+    summary: {
+      total: cases.length,
+      passed: cases.filter((c) => c.status === "pass").length,
+      failed: cases.filter((c) => c.status === "fail").length,
+      inconclusive: cases.filter((c) => c.status === "inconclusive").length,
+      byCode: sortedByCode,
+    },
+    cases,
+  };
+}
+
+export function diagnoseCases(
+  inputs: DoctorCase[],
+  options: DiagnoseOptions = {},
+  validator: ValidatorEngine = new SubsetValidator(),
+): DoctorReport {
+  return buildReport(inputs.map((input) => diagnoseCase(input, options, validator)));
+}
