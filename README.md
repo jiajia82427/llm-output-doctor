@@ -10,6 +10,14 @@ Diagnose, safely repair, and validate LLM structured JSON outputs against JSON S
 
 If you are building a brand-new single-provider online app, native structured outputs plus Zod/Pydantic validation is probably enough. This tool is for existing logs, multiple providers or local models, CI gates, and data you do not want to upload.
 
+## Install
+
+```bash
+npx llm-output-doctor check output.txt --schema schema.json
+# or
+npm install -g llm-output-doctor
+```
+
 ## Try it locally
 
 ```bash

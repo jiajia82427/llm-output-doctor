@@ -10,6 +10,14 @@
 
 如果你在做全新的单厂商在线应用，厂商原生 structured outputs 加 Zod/Pydantic 校验大概就够了。这个工具适合已有日志、多厂商或本地模型、CI 把关，以及不想上传的数据。
 
+## 安装
+
+```bash
+npx llm-output-doctor check output.txt --schema schema.json
+# 或
+npm install -g llm-output-doctor
+```
+
 ## 本地试用
 
 ```bash

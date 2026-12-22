@@ -29,7 +29,7 @@
     "README.zh-CN.md",
     "LICENSE"
   ],
-  "homepage": "https://github.com/jiajia82427/llm-output-doctor#readme",
+  "homepage": "https://jiajia82427.github.io/llm-output-doctor/",
   "keywords": [
     "llm",
     "structured-output",
@@ -48,15 +48,20 @@
     "url": "git+https://github.com/jiajia82427/llm-output-doctor.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/diagnose.test.mjs tests/validator.test.mjs tests/differential.test.mjs tests/corpus.test.mjs tests/repair.test.mjs tests/compat.test.mjs tests/adversarial.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build:demo": "esbuild demo/main.ts --bundle --minify --format=iife --target=es2022 --outfile=docs/demo.js"
+    "build:demo": "esbuild demo/main.ts --bundle --minify --format=iife --target=es2022 --outfile=docs/demo.js",
+    "prepublishOnly": "npm test"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
   "version": "0.1.0",
   "dependencies": {
     "@cfworker/json-schema": "^4.1.9"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
   }
 }
