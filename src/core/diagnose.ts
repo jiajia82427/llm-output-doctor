@@ -7,13 +7,13 @@ import {
   type DoctorCase,
   type DoctorReport,
 } from "./types.js";
-import { SubsetValidator } from "../validator/subset.js";
+import { CfworkerValidator } from "../validator/cfworker.js";
 import type { ValidatorEngine } from "../validator/types.js";
 
 export function diagnoseCase(
   input: DoctorCase,
   options: DiagnoseOptions = {},
-  validator: ValidatorEngine = new SubsetValidator(),
+  validator: ValidatorEngine = new CfworkerValidator(),
 ): CaseReport {
   const maxPayloadLength = options.maxPayloadLength ?? DEFAULT_LIMITS.maxPayloadLength;
   const maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
@@ -119,7 +119,7 @@ export function buildReport(cases: CaseReport[]): DoctorReport {
 export function diagnoseCases(
   inputs: DoctorCase[],
   options: DiagnoseOptions = {},
-  validator: ValidatorEngine = new SubsetValidator(),
+  validator: ValidatorEngine = new CfworkerValidator(),
 ): DoctorReport {
   return buildReport(inputs.map((input) => diagnoseCase(input, options, validator)));
 }

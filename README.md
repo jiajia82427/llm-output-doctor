@@ -27,8 +27,8 @@ cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json 
 - Raw JSON, Markdown-fenced JSON, and a single JSON value embedded in prose
 - Ambiguous multiple JSON candidates (reported, never guessed)
 - Syntax errors with line/column, duplicate keys, trailing commas
-- A deliberately scoped JSON Schema subset: type, required, properties, additionalProperties, enum/const, numeric and length bounds, items/prefixItems, anyOf/oneOf/allOf, local `$ref`
-- Unsupported schema keywords fail closed with a diagnostic instead of being silently ignored
+- Full JSON Schema validation (2020-12 primary; 2019-09, draft-07, draft-04 via `$schema`) through an interpretive, no-eval engine — see [docs/validator.md](docs/validator.md) for the selection spike
+- Unsupported constructs (`$dynamicRef`, unknown keywords, unasserted formats) fail closed with a diagnostic instead of being silently ignored
 - JSONL batches with per-record isolation, finish/stop-reason awareness, and failure-code aggregation
 - Text, JSON, Markdown, and GitHub Actions annotation reports
 - Stable exit codes: `0` pass, `1` validation failed, `2` usage/schema error, `4` I/O error

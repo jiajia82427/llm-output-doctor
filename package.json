@@ -9,6 +9,8 @@
   "description": "Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema — locally, in CI, and without an API key.",
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "typescript": "^5.9.0"
   },
   "engines": {
@@ -46,10 +48,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/diagnose.test.mjs",
+    "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.9"
+  }
 }

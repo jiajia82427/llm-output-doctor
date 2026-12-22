@@ -17,7 +17,7 @@ Usage:
                           [--input-field output]
 
 Options:
-  --schema <path>       JSON Schema file (2020-12 / draft-07 subset in v0.1)
+  --schema <path>       JSON Schema file (2020-12 primary; draft-07 supported)
   --format <format>     text (default), json, markdown, or github
   --input-field <name>  For JSONL input, read model output from this field
   -h, --help            Show this help

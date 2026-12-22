@@ -14,6 +14,6 @@ export type {
   Severity,
   SourceSpan,
 } from "./core/types.js";
-export { SubsetValidator } from "./validator/subset.js";
+export { CfworkerValidator } from "./validator/cfworker.js";
 export type { ValidatorEngine } from "./validator/types.js";
 export { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
