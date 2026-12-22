@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Smoke-test documented examples
+        run: |
+          node dist/cli.js check examples/valid.txt --schema examples/schema.json
+          node dist/cli.js check examples/fenced.txt --schema examples/schema.json
+          if node dist/cli.js check examples/broken.txt --schema examples/schema.json; then
+            echo "broken.txt unexpectedly passed" >&2
+            exit 1
+          fi
