@@ -1,6 +1,6 @@
 import { Validator } from "@cfworker/json-schema";
 import type { Diagnostic, RepairSafety } from "../core/types.js";
-import { detectDialect, isRecord, lintSchema, pointer, valueDepth } from "./lint.js";
+import { detectDialect, isRecord, lintSchema, pointer, stripUnsafePatterns, valueDepth } from "./lint.js";
 import type { ValidatorEngine } from "./types.js";
 
 /**
@@ -132,10 +132,14 @@ export class CfworkerValidator implements ValidatorEngine {
       return diagnostics;
     }
 
-    const { dialect } = detectDialect(schema);
+    const stripped = stripUnsafePatterns(schema);
+    diagnostics.push(...stripped.diagnostics);
+    const safeSchema = stripped.schema;
+
+    const { dialect } = detectDialect(safeSchema);
     let errors: EngineError[];
     try {
-      const validator = new Validator(schema as object, dialect, false);
+      const validator = new Validator(safeSchema as object, dialect, false);
       const result = validator.validate(value);
       errors = (result.errors ?? []) as EngineError[];
     } catch (error) {
@@ -149,7 +153,7 @@ export class CfworkerValidator implements ValidatorEngine {
       return diagnostics;
     }
 
-    diagnostics.push(...this.toDiagnostics(schema, value, errors.slice(0, MAX_ENGINE_ERRORS)));
+    diagnostics.push(...this.toDiagnostics(safeSchema, value, errors.slice(0, MAX_ENGINE_ERRORS)));
     return diagnostics;
   }
 

@@ -192,8 +192,9 @@ export function repairSemantic(
   schema: unknown,
   path = "",
   repairs: RepairRecord[] = [],
+  depth = 0,
 ): unknown {
-  if (!isRecord(schema)) return value;
+  if (!isRecord(schema) || depth > 100) return value;
 
   // Double-encoded JSON: schema wants object/array, value is a string of JSON.
   if (typeof value === "string" && (schema["type"] === "object" || schema["type"] === "array")) {
@@ -207,7 +208,7 @@ export function repairSemantic(
           confidence: "high",
           applied: true,
         });
-        return repairSemantic(inner, schema, path, repairs);
+        return repairSemantic(inner, schema, path, repairs, depth + 1);
       }
     } catch {
       return value;
@@ -288,14 +289,14 @@ export function repairSemantic(
         });
         continue;
       }
-      result[key] = repairSemantic(child, childSchema ?? schema["additionalProperties"], childPath, repairs);
+      result[key] = repairSemantic(child, childSchema ?? schema["additionalProperties"], childPath, repairs, depth + 1);
     }
     return result;
   }
 
   if (Array.isArray(value)) {
     const itemSchema = schema["items"];
-    return value.map((item, index) => repairSemantic(item, itemSchema, `${path}/${index}`, repairs));
+    return value.map((item, index) => repairSemantic(item, itemSchema, `${path}/${index}`, repairs, depth + 1));
   }
 
   return value;

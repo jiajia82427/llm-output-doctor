@@ -80,6 +80,13 @@ function checkNode(
   inDefs: boolean,
 ): void {
   state.maxDepth = Math.max(state.maxDepth, depth);
+  if (depth > 100) {
+    if (!state.diagnostics.some((d) => d.code === "COMPAT_LIMIT_EXCEEDED" && d.path === path)) {
+      diag(state, "COMPAT_LIMIT_EXCEEDED", "error", path,
+        "Schema nesting exceeds 100 levels; compatibility of deeper levels was not checked.");
+    }
+    return;
+  }
   const has = (key: string): boolean => key in schema;
   const type = schema["type"];
   const isObjectSchema = type === "object" || isRecord(schema["properties"]);

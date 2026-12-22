@@ -6,6 +6,8 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Adversarial hardening: schema patterns vulnerable to catastrophic backtracking (ReDoS) are refused with SCHEMA_PATTERN_UNSAFE instead of being executed; compat and semantic repair gained depth guards. New adversarial test suite covers ReDoS, deep nesting, prototype pollution, oversized payloads, diagnostic caps, annotation injection, and external $ref.
+
 - Cross-provider schema compatibility: `compat` command checking a schema against openai-strict, anthropic-strict, gemini, and mcp profiles, distinguishing rejected keywords from accepted-but-not-enforced ones. Rules verified against official docs on 2026-12-22 (docs/providers.md).
 
 - Tiered repair: `repair` CLI command and `repair` diagnose option with `syntax` (deterministic text fixes) and `semantic` (schema-grounded) levels; every repair recorded, invented content never produced. Demo gained a repair-level selector.

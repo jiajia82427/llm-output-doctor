@@ -175,3 +175,92 @@ export function valueDepth(value: unknown, limit: number): number {
   }
   return max;
 }
+
+/**
+ * Heuristic ReDoS screen for schema patterns. A pattern supplied in a
+ * schema is untrusted input: nested quantifiers such as (a+)+ can make
+ * the engine's RegExp take exponential time on a short string. This is
+ * a conservative syntactic check, not a proof of safety; flagged
+ * patterns are reported and never executed.
+ */
+export function isUnsafePattern(pattern: string): boolean {
+  if (pattern.length > 1000) return true;
+  if (/\\[1-9]/.test(pattern)) return true; // backreference
+  // Quantified group whose body itself contains a quantifier: (a+)+, (\w*)*, (a|b+){2,}
+  const groupPattern = /\((?:\?[:=!]|\?<[=!]|\?<[A-Za-z]+>)?((?:\\.|[^()\\]|\([^()]*\))*)\)(\+|\*|\{\d+,?\d*\})/g;
+  let match: RegExpExecArray | null;
+  while ((match = groupPattern.exec(pattern)) !== null) {
+    const body = match[1] as string;
+    if (/(?:[^\\]|^)(\+|\*|\{\d+,\d*\})/.test(body)) return true;
+    // Quantified alternation with overlapping branches: (a|aa)+
+    if (body.includes("|")) {
+      const branches = body.split("|").map((b) => b.replace(/\\(.)/g, "$1"));
+      for (let i = 0; i < branches.length; i++) {
+        for (let j = 0; j < branches.length; j++) {
+          if (i !== j && branches[i] && (branches[j] as string).startsWith(branches[i] as string)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Return a copy of the schema with unsafe `pattern` keywords and
+ * unsafe `patternProperties` entries removed, plus one diagnostic per
+ * removal. The original schema is not modified.
+ */
+export function stripUnsafePatterns(schema: unknown): { schema: unknown; diagnostics: Diagnostic[] } {
+  const diagnostics: Diagnostic[] = [];
+  const visit = (node: unknown, path: string, depth: number): unknown => {
+    if (depth > MAX_SCHEMA_DEPTH || !isRecord(node)) return node;
+    const copy: Record<string, unknown> = {};
+    for (const [keyword, child] of Object.entries(node)) {
+      if (keyword === "pattern" && typeof child === "string" && isUnsafePattern(child)) {
+        diagnostics.push({
+          code: "SCHEMA_PATTERN_UNSAFE",
+          severity: "error",
+          message: "Schema pattern looks vulnerable to catastrophic backtracking (ReDoS) and was not executed.",
+          path: pointer(path, keyword),
+          hint: "Simplify the pattern (avoid nested quantifiers like (a+)+) or validate it outside the schema.",
+          repairSafety: "none",
+        });
+        continue;
+      }
+      if (keyword === "patternProperties" && isRecord(child)) {
+        const kept: Record<string, unknown> = {};
+        for (const [pattern, subschema] of Object.entries(child)) {
+          if (isUnsafePattern(pattern)) {
+            diagnostics.push({
+              code: "SCHEMA_PATTERN_UNSAFE",
+              severity: "error",
+              message: "A patternProperties pattern looks vulnerable to catastrophic backtracking (ReDoS) and was not executed.",
+              path: pointer(pointer(path, keyword), pattern),
+              hint: "Simplify the pattern (avoid nested quantifiers like (a+)+).",
+              repairSafety: "none",
+            });
+          } else {
+            kept[pattern] = visit(subschema, pointer(pointer(path, keyword), pattern), depth + 1);
+          }
+        }
+        copy[keyword] = kept;
+        continue;
+      }
+      if (MAP_POSITIONS.has(keyword) && isRecord(child)) {
+        const mapped: Record<string, unknown> = {};
+        for (const [name, subschema] of Object.entries(child)) {
+          mapped[name] = visit(subschema, pointer(pointer(path, keyword), name), depth + 1);
+        }
+        copy[keyword] = mapped;
+      } else if (SCHEMA_POSITIONS.has(keyword)) {
+        copy[keyword] = visit(child, pointer(path, keyword), depth + 1);
+      } else if (ARRAY_POSITIONS.has(keyword) && Array.isArray(child)) {
+        copy[keyword] = child.map((item, i) => visit(item, `${pointer(path, keyword)}/${i}`, depth + 1));
+      } else {
+        copy[keyword] = child;
+      }
+    }
+    return copy;
+  };
+  return { schema: visit(schema, "", 0), diagnostics };
+}
