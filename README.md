@@ -22,6 +22,8 @@ node dist/cli.js check examples/logs.jsonl --schema examples/schema.json --input
 cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json --format json
 ```
 
+See [examples/cases.json](examples/cases.json) for 18 realistic failure cases (fences, truncation, refusals, hallucinated fields, double-encoded tool arguments, and more), each verified in CI.
+
 ## What it checks today
 
 - Raw JSON, Markdown-fenced JSON, and a single JSON value embedded in prose

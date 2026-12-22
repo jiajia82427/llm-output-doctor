@@ -6,6 +6,8 @@ All notable changes to this project will be documented here. The format follows 
 
 ### Added
 
+- Failure-case corpus in examples/cases.json (18 cases) verified by tests/corpus.test.mjs; doubles as the browser demo corpus.
+
 - Full JSON Schema validation via @cfworker/json-schema behind the replaceable validator interface, with fail-closed schema linting, diagnostic mapping, and Ajv differential tests (see docs/validator.md). Replaces the temporary subset validator.
 
 - Initial repository skeleton: core extraction/parsing/diagnosis, scoped JSON Schema subset validator behind a replaceable interface, CLI `check` command, JSONL batch mode, text/JSON/Markdown/GitHub reports, examples, and bilingual README.

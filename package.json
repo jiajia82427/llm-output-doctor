@@ -48,7 +48,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/diagnose.test.mjs tests/validator.test.mjs tests/differential.test.mjs",
+    "test": "npm run build && node --test tests/diagnose.test.mjs tests/validator.test.mjs tests/differential.test.mjs tests/corpus.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "type": "module",
