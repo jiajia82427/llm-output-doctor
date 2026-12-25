@@ -56,6 +56,18 @@ cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json 
 llm-output-doctor repair output.txt --schema schema.json --level semantic
 ```
 
+## 重试提示（repair-prompt）
+
+有些失败不能安全地自动修复——缺必填值、枚举猜不准、输出被截断或拒绝。`repair-prompt` 把诊断转成一段可直接复制给模型的重试提示。工具本身不调用模型、不做重试循环：
+
+```bash
+llm-output-doctor repair-prompt output.txt --schema schema.json
+llm-output-doctor repair-prompt output.txt --schema schema.json --lang zh
+llm-output-doctor repair-prompt logs.jsonl --schema schema.json --input-field output --case 3
+```
+
+默认提示里只有路径和期望/实际摘要，不回显 Schema、也不回显原始输出（`--include-schema` / `--include-output` 可选嵌入）。截断和拒绝类输出用专用措辞，不假装是字段错误。输出已通过校验时提示为空、退出码 0；生成了提示退出码 1。库 API 是 `buildRepairPrompt(report, options?)`，浏览器演示页也有对应页签。
+
 ## 跨厂商 Schema 兼容性
 
 同一份合法 JSON Schema 在各厂商行为不同：OpenAI strict 拒绝可选字段，Anthropic 拒绝数值界但静默不执行 `minLength`，Gemini 直接忽略不支持的关键词。`compat` 按厂商报告哪些会被拒绝、哪些会被接受但不执行：

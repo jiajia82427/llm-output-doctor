@@ -2,6 +2,13 @@ export { extractJson, type ExtractionResult } from "./core/extract.js";
 export { parseJson, type ParseResult } from "./core/parse.js";
 export { buildReport, diagnoseCase, diagnoseCases } from "./core/diagnose.js";
 export { repairSemantic, repairSyntax, type RepairLevel } from "./core/repair.js";
+export {
+  buildRepairPrompt,
+  MAX_REPAIR_PROMPT_LENGTH,
+  type RepairPromptLang,
+  type RepairPromptOptions,
+  type RepairPromptResult,
+} from "./core/repair-prompt.js";
 export type {
   CaseReport,
   CaseStatus,

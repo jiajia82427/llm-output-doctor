@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
 import { diagnoseCases } from "./core/diagnose.js";
+import { buildRepairPrompt, type RepairPromptLang } from "./core/repair-prompt.js";
 import { checkCompatAll, PROVIDER_PROFILES, type ProviderProfile } from "./compat/check.js";
 import type { DoctorCase } from "./core/types.js";
 import { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
@@ -20,8 +21,19 @@ Usage:
                           [--level syntax|semantic] [--input-field output]
   llm-output-doctor compat <schema.json> [--provider openai-strict|anthropic-strict|gemini|mcp|all]
                           [--format text|json]
+  llm-output-doctor repair-prompt <input.txt|input.jsonl|-> [--schema schema.json]
+                          [--lang en|zh] [--input-field output] [--case N]
+                          [--include-schema] [--include-output]
+                          [--format text|json]
 
   check   Diagnose only; never modifies anything.
+  repair-prompt
+          Print a copyable retry prompt built from the diagnostics, for
+          pasting back to the model. Never calls a model itself. Empty
+          output (exit 0) when the output already passes. By default the
+          prompt contains neither the schema nor the original output;
+          --include-schema / --include-output embed them (the latter can
+          leak whatever the model output contained — use with care).
   repair  Print repaired JSON to stdout (report summary to stderr).
           syntax   = deterministic text fixes (trailing commas, single
                      quotes, unquoted keys, comments, Python literals).
@@ -37,6 +49,10 @@ Options:
   --level <level>       Repair level for the repair command (default syntax)
   --provider <name>     Provider profile for compat (default all)
   --input-field <name>  For JSONL input, read model output from this field
+  --lang <en|zh>        Prompt language for repair-prompt (default en)
+  --case <N>            For JSONL input, only this case (1-based line number)
+  --include-schema      Embed the schema in the repair prompt
+  --include-output      Embed the original output in the repair prompt
   -h, --help            Show this help
   --version             Show version
 
@@ -48,7 +64,11 @@ Exit codes:
 `;
 
 interface CliOptions {
-  command: "check" | "repair" | "compat";
+  command: "check" | "repair" | "compat" | "repair-prompt";
+  lang: RepairPromptLang;
+  caseNumber?: number;
+  includeSchema: boolean;
+  includeOutput: boolean;
   provider: ProviderProfile | "all";
   input: string;
   level: "syntax" | "semantic";
@@ -61,10 +81,10 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
   if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) return "help";
   if (argv.includes("--version")) return "version";
   const [command, input, ...rest] = argv;
-  if ((command !== "check" && command !== "repair" && command !== "compat") || !input) {
+  if ((command !== "check" && command !== "repair" && command !== "compat" && command !== "repair-prompt") || !input) {
     throw new Error(`Unknown command. Run with --help for usage.`);
   }
-  const options: CliOptions = { command, input, format: "text", level: "syntax", provider: "all" };
+  const options: CliOptions = { command, input, format: "text", level: "syntax", provider: "all", lang: "en", includeSchema: false, includeOutput: false };
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i] as string;
     const value = rest[i + 1];
@@ -92,6 +112,23 @@ function parseArgs(argv: string[]): CliOptions | "help" | "version" {
     } else if (flag === "--input-field" && value) {
       options.inputField = value;
       i++;
+    } else if (flag === "--lang" && value) {
+      if (value !== "en" && value !== "zh") {
+        throw new Error(`Unknown lang ${JSON.stringify(value)}. Expected en or zh.`);
+      }
+      options.lang = value;
+      i++;
+    } else if (flag === "--case" && value) {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 1) {
+        throw new Error(`Invalid --case ${JSON.stringify(value)}. Expected a positive integer.`);
+      }
+      options.caseNumber = n;
+      i++;
+    } else if (flag === "--include-schema") {
+      options.includeSchema = true;
+    } else if (flag === "--include-output") {
+      options.includeOutput = true;
     } else {
       throw new Error(`Unknown or incomplete option ${JSON.stringify(flag)}. Run with --help for usage.`);
     }
@@ -169,6 +206,11 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  if (options.command === "repair-prompt" && options.format !== "text" && options.format !== "json") {
+    process.stderr.write(`repair-prompt supports --format text or json only.\n`);
+    return 2;
+  }
+
   let inputText: string;
   let schema: unknown;
   try {
@@ -205,11 +247,45 @@ async function main(): Promise<number> {
     return reports.some((r) => r.status === "incompatible") ? 1 : 0;
   }
 
-  const cases = casesFromInput(inputText, options.input, options.inputField).map((item) => ({
+  const allCases = casesFromInput(inputText, options.input, options.inputField);
+  if (options.caseNumber !== undefined && options.caseNumber > allCases.length) {
+    process.stderr.write(`--case ${options.caseNumber} is out of range (${allCases.length} case(s)).\n`);
+    return 2;
+  }
+  const selectedCases = options.caseNumber !== undefined
+    ? [allCases[options.caseNumber - 1] as DoctorCase]
+    : allCases;
+  const cases = selectedCases.map((item) => ({
     ...item,
     ...(schema !== undefined ? { schema } : {}),
   }));
   const report = diagnoseCases(cases, options.command === "repair" ? { repair: options.level } : {});
+
+  if (options.command === "repair-prompt") {
+    const results = report.cases.map((item, index) => {
+      const original = selectedCases[index] as DoctorCase;
+      const result = buildRepairPrompt(item, {
+        lang: options.lang,
+        includeSchema: options.includeSchema,
+        includeOutput: options.includeOutput,
+        ...(schema !== undefined ? { schema } : {}),
+        ...(original.payloadText !== undefined ? { originalOutput: original.payloadText } : {}),
+      });
+      return { id: item.id ?? `case ${index + 1}`, status: item.status, ...result };
+    });
+    if (options.format === "json") {
+      process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
+    } else {
+      const multiple = results.length > 1;
+      for (const result of results) {
+        if (result.empty) continue;
+        if (multiple) process.stdout.write(`--- ${result.id} ---\n`);
+        process.stdout.write(`${result.prompt}\n`);
+        if (multiple) process.stdout.write(`\n`);
+      }
+    }
+    return results.some((r) => !r.empty) ? 1 : 0;
+  }
 
   if (options.command === "repair") {
     let allRepaired = true;

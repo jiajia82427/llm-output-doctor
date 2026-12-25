@@ -56,6 +56,18 @@ Every repair is recorded with its rule id and path. Missing required values are 
 llm-output-doctor repair output.txt --schema schema.json --level semantic
 ```
 
+## Retry prompts
+
+Some failures cannot be repaired safely — a missing required value, an ambiguous enum, truncated or refused output. For those, `repair-prompt` turns the diagnostics into a copyable retry prompt to paste back to the model. The tool itself never calls a model and never runs a retry loop:
+
+```bash
+llm-output-doctor repair-prompt output.txt --schema schema.json
+llm-output-doctor repair-prompt output.txt --schema schema.json --lang zh
+llm-output-doctor repair-prompt logs.jsonl --schema schema.json --input-field output --case 3
+```
+
+By default the prompt contains only paths plus expected/actual summaries — neither the schema nor the original output is echoed (`--include-schema` / `--include-output` embed them on request). Truncated and refused outputs get dedicated wording instead of fake field errors. Output is empty with exit code 0 when the output already passes; a generated prompt exits 1. The library API is `buildRepairPrompt(report, options?)`, and the browser demo has a matching tab.
+
 ## Cross-provider schema compatibility
 
 The same valid JSON Schema behaves differently per provider: OpenAI strict rejects optional properties, Anthropic rejects numeric bounds but silently does not enforce `minLength`, Gemini ignores unsupported keywords entirely. `compat` reports, per provider, what will be rejected and what will be accepted but not enforced:

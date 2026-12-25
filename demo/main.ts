@@ -1,4 +1,4 @@
-import { diagnoseCase, checkCompatAll, type CompletionState } from "../src/index.js";
+import { buildRepairPrompt, diagnoseCase, checkCompatAll, type CompletionState, type RepairPromptLang } from "../src/index.js";
 import corpus from "../examples/cases.json" with { type: "json" };
 
 interface DemoCase {
@@ -137,13 +137,53 @@ function runCompat(): void {
   }).join("");
 }
 
-function showTab(which: "diagnose" | "compat"): void {
+// --- Repair prompt tab ---
+const tabRepairPrompt = $<HTMLButtonElement>("tab-repair-prompt");
+const panelRepairPrompt = $<HTMLElement>("panel-repair-prompt");
+const promptLang = $<HTMLSelectElement>("prompt-lang");
+const promptOutput = $<HTMLTextAreaElement>("prompt-output");
+const promptCopy = $<HTMLButtonElement>("prompt-copy");
+
+function runRepairPrompt(): void {
+  let schema: unknown;
+  try {
+    schema = JSON.parse(schemaInput.value) as unknown;
+  } catch {
+    promptOutput.value = "Schema is not valid JSON (see the Diagnose tab).";
+    return;
+  }
+  const report = diagnoseCase({
+    payloadText: payloadInput.value,
+    schema,
+    completionState: completionSelect.value as CompletionState,
+    provenance: { source: "browser-demo" },
+  });
+  const result = buildRepairPrompt(report, { lang: promptLang.value as RepairPromptLang });
+  promptOutput.value = result.empty
+    ? "The output already passes — no retry prompt needed."
+    : result.prompt;
+}
+promptLang.addEventListener("input", runRepairPrompt);
+for (const el of [payloadInput, schemaInput, completionSelect]) {
+  el.addEventListener("input", runRepairPrompt);
+}
+promptCopy.addEventListener("click", () => {
+  void navigator.clipboard?.writeText(promptOutput.value);
+  promptCopy.textContent = "Copied";
+  setTimeout(() => { promptCopy.textContent = "Copy prompt"; }, 1500);
+});
+
+function showTab(which: "diagnose" | "compat" | "repair-prompt"): void {
   panelDiagnose.hidden = which !== "diagnose";
   panelCompat.hidden = which !== "compat";
+  panelRepairPrompt.hidden = which !== "repair-prompt";
   tabDiagnose.classList.toggle("active", which === "diagnose");
   tabCompat.classList.toggle("active", which === "compat");
+  tabRepairPrompt.classList.toggle("active", which === "repair-prompt");
   if (which === "compat") runCompat();
+  if (which === "repair-prompt") runRepairPrompt();
 }
 tabDiagnose.addEventListener("click", () => showTab("diagnose"));
 tabCompat.addEventListener("click", () => showTab("compat"));
+tabRepairPrompt.addEventListener("click", () => showTab("repair-prompt"));
 compatSchema.addEventListener("input", runCompat);

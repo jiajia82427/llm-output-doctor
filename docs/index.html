@@ -62,6 +62,7 @@
   <div class="tabs" role="tablist">
     <button id="tab-diagnose" class="active" role="tab">Diagnose output</button>
     <button id="tab-compat" role="tab">Schema compat</button>
+    <button id="tab-repair-prompt" role="tab">Repair prompt / 重试提示</button>
   </div>
 
   <section id="panel-diagnose">
@@ -116,6 +117,27 @@
     <textarea id="compat-schema" spellcheck="false"></textarea>
     <div id="compat-result" aria-live="polite" style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:16px"></div>
     <p class="cli">Same check in CI: <code>llm-output-doctor compat schema.json</code></p>
+  </section>
+
+  <section id="panel-repair-prompt" hidden>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 16px">
+      Turn the diagnostics for the model output on the first tab into a copyable retry
+      prompt for the model. The prompt contains neither the schema nor the original
+      output by default. Edit the output or schema on the Diagnose tab and this updates.
+    </p>
+    <div class="controls">
+      <div>
+        <label for="prompt-lang">Prompt language</label>
+        <select id="prompt-lang">
+          <option value="en" selected>English</option>
+          <option value="zh">中文</option>
+        </select>
+      </div>
+    </div>
+    <label for="prompt-output">Retry prompt</label>
+    <textarea id="prompt-output" readonly spellcheck="false" style="min-height:260px"></textarea>
+    <p class="cli"><button id="prompt-copy" style="background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 16px;font:600 14.5px inherit;cursor:pointer">Copy prompt</button>
+    Same in CI: <code>llm-output-doctor repair-prompt output.txt --schema schema.json</code></p>
   </section>
 
   <footer>
