@@ -4,11 +4,15 @@ All notable changes to this project will be documented here. The format follows 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `repair-prompt` command and `buildRepairPrompt` library API: turn a case report's diagnostics into a copyable retry prompt (English/Chinese) for failures that cannot be repaired safely. The tool never calls a model; by default the prompt echoes neither the schema nor the original output (`--include-schema` / `--include-output` opt in), truncated/refused outputs get dedicated wording, and a passing output yields an empty prompt with exit code 0. Browser demo gained a matching "Repair prompt / 重试提示" tab.
 
 - Browser demo gained a Schema compat tab: paste a schema and see per-provider compatibility (OpenAI strict, Anthropic strict, Gemini, MCP) without leaving the page.
+
+## [0.1.0] - 2026-12-22
 
 ### Added
 

@@ -6,7 +6,7 @@ import { checkCompatAll, PROVIDER_PROFILES, type ProviderProfile } from "./compa
 import type { DoctorCase } from "./core/types.js";
 import { renderGithub, renderMarkdown, renderText } from "./reporters/text.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 const HELP = `llm-output-doctor ${VERSION}
 
