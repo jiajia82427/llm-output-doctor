@@ -4,7 +4,7 @@
 
 在本地和 CI 里诊断、安全修复并校验大模型的结构化 JSON 输出，不调用模型、不上传数据、不需要 API Key。
 
-> 状态：早期开发（v0.1 骨架），尚未发布到 npm。完整设计与路线见 [docs/design.md](docs/design.md)。
+> 状态：v0.2.0，已发布到 npm。四个命令——`check`、`repair`、`repair-prompt`、`compat`。完整设计与路线见 [docs/design.md](docs/design.md)。
 
 `llm-output-doctor` 不是又一个 JSON 校验器，也不是生成时重试框架。它是一个本地优先的离线诊断工具：检查你已经有的模型输出和日志，说明为什么不可用、失败属于哪一层、哪些问题能安全修复、哪些必须改 Prompt/Schema 或重新请求模型，并给出可机读、可审计的报告。
 
@@ -89,7 +89,8 @@ llm-output-doctor compat schema.json   # openai-strict, anthropic-strict, gemini
 ## 路线
 
 - v0.1：核心诊断、CLI、JSONL 批量、CI 报告、浏览器演示
-- v0.2：provider profiles（OpenAI strict、Anthropic strict、Gemini、MCP）、Schema 兼容性检查/转换、工具调用模式、修复 Prompt、基线漂移对比
+- v0.2（已发布）：provider profiles（OpenAI strict、Anthropic strict、Gemini、MCP）、Schema 兼容性检查、修复 Prompt
+- 下一步：基线漂移对比、工具调用模式、Schema 转换
 - 后续：OpenAPI 与 OpenTelemetry 适配、流式 partial JSON 诊断、声明式业务规则
 
 ## 开发

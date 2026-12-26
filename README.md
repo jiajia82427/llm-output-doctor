@@ -4,7 +4,7 @@
 
 Diagnose, safely repair, and validate LLM structured JSON outputs against JSON Schema — locally, in CI, and without an API key.
 
-> Status: early development (v0.1 skeleton). Not yet published to npm. The design and roadmap live in [docs/design.md](docs/design.md).
+> Status: v0.2.0, published on npm. Four commands — `check`, `repair`, `repair-prompt`, `compat`. The design and roadmap live in [docs/design.md](docs/design.md).
 
 `llm-output-doctor` is not another JSON validator and not a generation-time retry framework. It is a local-first diagnostic tool for outputs you already have: it explains why an output is unusable, which layer failed, what can be safely repaired, and what must be fixed in the prompt/schema or re-asked — with machine-readable, auditable reports.
 
@@ -89,7 +89,8 @@ Rules are verified against official provider documentation; see [docs/providers.
 ## Roadmap
 
 - v0.1: core diagnosis, CLI, JSONL batches, CI reports, browser demo
-- v0.2: provider profiles (OpenAI strict, Anthropic strict, Gemini, MCP), schema compatibility lint/convert, tool-call mode, repair prompts, baseline drift diff
+- v0.2 (released): provider profiles (OpenAI strict, Anthropic strict, Gemini, MCP), schema compatibility check, repair prompts
+- Next: baseline drift diff, tool-call mode, schema conversion
 - Later: OpenAPI and OpenTelemetry adapters, streaming partial-JSON diagnosis, declarative business rules
 
 See [docs/design.md](docs/design.md) for the full research, architecture, threat model, and acceptance criteria.
