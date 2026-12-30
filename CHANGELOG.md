@@ -4,6 +4,10 @@ All notable changes to this project will be documented here. The format follows 
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded @cfworker/json-schema to 4.2.0; `$dynamicRef`/`$dynamicAnchor` (draft 2020-12) are now validated instead of failing closed.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

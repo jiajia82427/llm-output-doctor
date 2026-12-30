@@ -103,3 +103,18 @@ test("deeply nested values hit the resource limit instead of crashing", () => {
   });
   assert.ok(codes(report).includes("RESOURCE_LIMIT"));
 });
+
+test("$dynamicRef/$dynamicAnchor recursive schema is validated", () => {
+  const dynSchema = {
+    $id: "https://example.com/root",
+    $defs: { node: { $id: "node", $dynamicAnchor: "node", type: "object",
+      properties: { value: { type: "number" }, next: { $dynamicRef: "#node" } },
+      required: ["value"], additionalProperties: false } },
+    $ref: "#/$defs/node",
+  };
+  const ok = diagnoseCase({ payloadText: '{"value":1,"next":{"value":2}}', schema: dynSchema, completionState: "complete", provenance: { source: "test" } });
+  assert.equal(ok.status, "pass");
+  const bad = diagnoseCase({ payloadText: '{"value":1,"next":{"value":"x"}}', schema: dynSchema, completionState: "complete", provenance: { source: "test" } });
+  assert.equal(bad.status, "fail");
+  assert.ok(bad.diagnostics.some((d) => d.path === "/next/value"));
+});

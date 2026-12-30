@@ -74,7 +74,7 @@ test("multiple JSON candidates are ambiguous", () => {
 test("unsupported schema keywords fail closed", () => {
   const report = diagnoseCase({
     payloadText: '{"name":"Ada","age":36,"role":"admin"}',
-    schema: { ...schema, $dynamicRef: "#node" },
+    schema: { ...schema, $vocabulary: { "https://example.com/vocab": true } },
     completionState: "complete",
     provenance: { source: "test" },
   });

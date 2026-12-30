@@ -23,6 +23,7 @@ const DIALECT_URIS: Record<string, Dialect> = {
 /** Keywords the engine implements (2020-12 core + validation + applicator). */
 const KNOWN_KEYWORDS = new Set([
   "$schema", "$id", "$ref", "$defs", "definitions", "$anchor", "$comment",
+  "$dynamicRef", "$dynamicAnchor",
   "title", "description", "default", "deprecated", "readOnly", "writeOnly",
   "examples", "type", "enum", "const",
   "properties", "patternProperties", "additionalProperties", "required",
@@ -37,7 +38,7 @@ const KNOWN_KEYWORDS = new Set([
 ]);
 
 /** Constructs the engine does not implement; reported, never ignored. */
-const UNSUPPORTED_KEYWORDS = new Set(["$dynamicRef", "$dynamicAnchor", "$vocabulary"]);
+const UNSUPPORTED_KEYWORDS = new Set(["$vocabulary"]);
 
 /** Formats the engine actually asserts. Others are reported as not checked. */
 const ASSERTED_FORMATS = new Set([

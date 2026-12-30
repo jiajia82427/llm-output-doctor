@@ -38,7 +38,7 @@ cat examples/valid.txt | node dist/cli.js check - --schema examples/schema.json 
 - 多个 JSON 候选的歧义（报告，不猜测）
 - 带行列位置的语法错误、重复 key、尾随逗号
 - 完整 JSON Schema 校验（以 2020-12 为主，2019-09 / draft-07 / draft-04 按 `$schema` 识别），引擎为解释型、无 eval；选型验证见 [docs/validator.md](docs/validator.md)
-- 不支持的构造（`$dynamicRef`、未知关键字、未断言的 format）会明确报错，不会静默忽略
+- 不支持的构造（`$vocabulary`、未知关键字、未断言的 format）会明确报错，不会静默忽略
 - JSONL 批量检查：单条坏记录不中断整批，识别 finish/stop reason，聚合失败代码
 - 终端、JSON、Markdown、GitHub Actions annotation 四种报告
 - 稳定退出码：`0` 通过，`1` 校验失败，`2` 用法/Schema 错误，`4` I/O 错误

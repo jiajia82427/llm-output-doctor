@@ -38,7 +38,7 @@ Try the [browser demo](https://jiajia82427.github.io/llm-output-doctor/) — it 
 - Ambiguous multiple JSON candidates (reported, never guessed)
 - Syntax errors with line/column, duplicate keys, trailing commas
 - Full JSON Schema validation (2020-12 primary; 2019-09, draft-07, draft-04 via `$schema`) through an interpretive, no-eval engine — see [docs/validator.md](docs/validator.md) for the selection spike
-- Unsupported constructs (`$dynamicRef`, unknown keywords, unasserted formats) fail closed with a diagnostic instead of being silently ignored
+- Unsupported constructs (`$vocabulary`, unknown keywords, unasserted formats) fail closed with a diagnostic instead of being silently ignored
 - JSONL batches with per-record isolation, finish/stop-reason awareness, and failure-code aggregation
 - Text, JSON, Markdown, and GitHub Actions annotation reports
 - Stable exit codes: `0` pass, `1` validation failed, `2` usage/schema error, `4` I/O error
