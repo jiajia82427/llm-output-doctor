@@ -78,6 +78,10 @@ llm-output-doctor compat schema.json   # openai-strict, anthropic-strict, gemini
 
 Rules are verified against official provider documentation; see [docs/providers.md](docs/providers.md) for sources and the verification date.
 
+## Use it from an AI agent
+
+An example agent skill lives at [skills/llm-output-doctor/SKILL.md](skills/llm-output-doctor/SKILL.md). Copy it into your agent's skills directory and the agent will know when to call this tool, how to read its exit codes, and which repairs it must never improvise — no invented required values, no auto-closing truncated output, and no embedding the original output in a retry prompt unless you ask.
+
 ## Safety promises
 
 - No model calls, no uploads, no telemetry, no API key, no network requests

@@ -78,6 +78,10 @@ llm-output-doctor compat schema.json   # openai-strict, anthropic-strict, gemini
 
 规则均按厂商官方文档核实，来源与核实日期见 [docs/providers.md](docs/providers.md)。
 
+## 在 AI Agent 里使用
+
+仓库附带一份 Agent skill 示例：[skills/llm-output-doctor/SKILL.md](skills/llm-output-doctor/SKILL.md)。把它复制到你的 Agent 的 skills 目录，Agent 就知道什么时候该调用本工具、怎么读退出码、哪些修复绝不能自作主张——不编造缺失的必填值、不擅自补全截断输出、未经你同意不在重试提示里带上原始输出。
+
 ## 安全承诺
 
 - 不调用模型、不上传、无遥测、无 API Key、无网络请求
